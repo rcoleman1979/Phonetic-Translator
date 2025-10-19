@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>English-Vietnamese Phonetic Transcriber</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f7f9fc;
+        }
+        .container-card {
+            background: linear-gradient(135deg, #ffffff 0%, #f0f4f8 100%);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        }
+        .text-gradient {
+            background-image: linear-gradient(45deg, #10b981, #06b6d4);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            color: transparent;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4 flex-col"> 
+
+    <!-- Main Container Card -->
+    <div id="app" class="container-card w-full max-w-lg p-6 sm:p-8 rounded-2xl border border-gray-100">
+        <h1 class="text-3xl font-bold mb-2 text-center text-gray-800">
+            <span class="text-gradient">Viet-English</span> Transcriber
+        </h1>
+        <p class="text-center text-sm mb-6 text-gray-500">
+            Translate L1 to L2, then transcribe the L2 word using L1's phonetic spelling conventions.
+        </p>
+
+        <!-- Language Selection -->
+        <div class="flex space-x-4 mb-4">
+            <div class="flex-1">
+                <label for="sourceLanguage" class="block text-xs font-medium text-gray-700 mb-1">Source Language (L1)</label>
+                <select id="sourceLanguage" class="w-full p-2 border border-gray-300 rounded-lg">
+                    <option value="en">English (en)</option>
+                    <option value="vi">Vietnamese (vi)</option>
+                </select>
+            </div>
+            <div class="flex-1">
+                <label for="targetLanguage" class="block text-xs font-medium text-gray-700 mb-1">Target Language (L2)</label>
+                <select id="targetLanguage" class="w-full p-2 border border-gray-300 rounded-lg">
+                    <option value="vi">Vietnamese (vi)</option>
+                    <option value="en">English (en)</option>
+                </select>
+            </div>
+        </div>
+        
+        <!-- Input Section -->
+        <div class="mb-6">
+            <label for="sourceWord" class="block text-sm font-medium text-gray-700 mb-2">Word/Phrase in L1</label>
+            <input type="text" id="sourceWord" placeholder="Type your word here..."
+                   class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500 transition duration-150 ease-in-out">
+        </div>
+
+        <button id="analyzeButton"
+                class="w-full bg-cyan-500 hover:bg-cyan-600 text-white font-semibold py-3 px-4 rounded-lg transition duration-300 ease-in-out shadow-md hover:shadow-lg focus:outline-none focus:ring-4 focus:ring-cyan-300 disabled:opacity-50 disabled:cursor-not-allowed">
+            Translate and Transcribe
+        </button>
+
+        <!-- Loading & Status Indicator -->
+        <div id="statusArea" class="mt-4 text-center">
+            <div id="loadingIndicator" class="hidden flex items-center justify-center text-cyan-600">
+                <svg class="animate-spin -ml-1 mr-3 h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+                <span class="text-sm font-medium">Translating and Analyzing...</span>
+            </div>
+            <p id="errorMessage" class="hidden text-red-500 text-sm"></p>
+        </div>
+
+        <!-- Result Area -->
+        <div id="resultArea" class="mt-6 p-5 border border-dashed border-cyan-300 bg-cyan-50 rounded-xl hidden">
+            <!-- Target Translation -->
+            <div class="mb-5 pb-3 border-b border-cyan-300">
+                <h3 id="targetTranslationHeader" class="text-lg font-semibold mb-1 text-gray-700"></h3>
+                <p id="targetTranslation" class="text-2xl font-bold text-teal-600"></p>
+            </div>
+
+            <!-- Phrase Breakdown (NEW SECTION) -->
+            <div id="phraseBreakdownArea" class="mb-5 hidden">
+                <h4 class="font-semibold text-gray-700 mb-2">Word-by-Word Match:</h4>
+                <div id="wordMatchList" class="space-y-1 text-sm text-gray-600">
+                    <!-- Word matches injected here -->
+                </div>
+            </div>
+            
+            <!-- Phonetic Transcription -->
+            <h3 id="phoneticSpellingHeader" class="text-lg font-semibold mb-3 text-cyan-700 flex items-center">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5 mr-2">
+                    <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"></path>
+                </svg>
+            </h3>
+            <p id="phoneticSpelling" class="text-3xl font-bold text-gray-800 mb-4"></p>
+            <p id="scriptUsed" class="text-sm text-gray-500 italic mb-4"></p>
+            <p id="ipa" class="text-sm text-gray-500 italic mb-4"></p>
+
+
+            <h4 class="font-semibold text-gray-700 border-t pt-3 mt-3">Phonetic Breakdown:</h4>
+            <div id="syllableBreakdown" class="space-y-3 mt-2">
+                <!-- Syllable breakdown will be injected here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Creator Credit and User ID -->
+    <div class="mt-4 text-center w-full max-w-lg">
+        <p class="text-xs text-gray-500 mb-1">Created by Roger</p>
+        <p id="userIdDisplay" class="text-xs text-gray-400"></p>
+    </div>
+
+    <!-- Firebase SDKs and Main Logic -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, setLogLevel } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // IMPORTANT: Wrap all execution code inside DOMContentLoaded
+        document.addEventListener('DOMContentLoaded', () => {
+
+            // Global variables provided by the Canvas environment
+            const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+            const firebaseConfig = JSON.parse(typeof __firebase_config !== 'undefined' ? __firebase_config : '{}');
+            const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+
+            let db = null;
+            let auth = null;
+            let currentUserId = null;
+            
+            // 1. Initialization and Authentication Setup
+            if (Object.keys(firebaseConfig).length > 0) {
+                try {
+                    const app = initializeApp(firebaseConfig);
+                    db = getFirestore(app);
+                    auth = getAuth(app);
+                    setLogLevel('error'); 
+
+                    onAuthStateChanged(auth, (user) => {
+                        if (user) {
+                            currentUserId = user.uid;
+                            document.getElementById('userIdDisplay').textContent = `User ID: ${currentUserId}`;
+                        } else {
+                            signInUser();
+                        }
+                    });
+                    
+                    async function signInUser() {
+                        try {
+                            if (initialAuthToken) {
+                                await signInWithCustomToken(auth, initialAuthToken);
+                            } else {
+                                await signInAnonymously(auth);
+                            }
+                        } catch (error) {
+                            console.error("Firebase Auth Error:", error);
+                            document.getElementById('errorMessage').textContent = "Authentication failed. Check console for details.";
+                            document.getElementById('errorMessage').classList.remove('hidden');
+                        }
+                    }
+                    signInUser();
+
+                } catch (e) {
+                    console.error("Firebase Initialization Error:", e);
+                    document.getElementById('errorMessage').textContent = "Firebase initialization failed.";
+                    document.getElementById('errorMessage').classList.remove('hidden');
+                }
+            } else {
+                 document.getElementById('userIdDisplay').textContent = "Firebase is not configured. Sharing features may be limited.";
+            }
+
+            // 2. Core Gemini API Logic
+            const SOURCE_LANG_SELECT = document.getElementById('sourceLanguage');
+            const TARGET_LANG_SELECT = document.getElementById('targetLanguage');
+            const SOURCE_WORD_INPUT = document.getElementById('sourceWord');
+            const ANALYZE_BUTTON = document.getElementById('analyzeButton');
+            const LOADING_INDICATOR = document.getElementById('loadingIndicator');
+            const ERROR_MESSAGE = document.getElementById('errorMessage');
+            const RESULT_AREA = document.getElementById('resultArea');
+            
+            const TARGET_TRANS_HEADER = document.getElementById('targetTranslationHeader');
+            const TARGET_TRANS_P = document.getElementById('targetTranslation');
+            const PHONETIC_SPELLING_HEADER = document.getElementById('phoneticSpellingHeader');
+            const PHONETIC_SPELLING_P = document.getElementById('phoneticSpelling');
+            const SCRIPT_USED_P = document.getElementById('scriptUsed');
+            const IPA_P = document.getElementById('ipa');
+            const SYLLABLE_BREAKDOWN_DIV = document.getElementById('syllableBreakdown');
+            const PHRASE_BREAKDOWN_AREA = document.getElementById('phraseBreakdownArea');
+            const WORD_MATCH_LIST = document.getElementById('wordMatchList');
+
+            ANALYZE_BUTTON.addEventListener('click', handleAnalyze);
+            SOURCE_WORD_INPUT.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    handleAnalyze();
+                }
+            });
+
+            // The API key is intentionally empty here. In a public environment like Netlify or GitHub Pages, 
+            // the key is exposed and the call will fail due to CORS security policy unless proxied by a server.
+            const API_KEY = ""
+            const API_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${API_KEY}`;
+            
+            async function fetchWithRetry(url, options, maxRetries = 3) {
+                for (let i = 0; i < maxRetries; i++) {
+                    try {
+                        const response = await fetch(url, options);
+                        if (response.ok) {
+                            return response;
+                        } else if (response.status === 429) { 
+                            const delay = Math.pow(2, i) * 1000 + Math.random() * 1000;
+                            await new Promise(resolve => setTimeout(resolve, delay));
+                            continue;
+                        } else {
+                            throw new Error(`API returned status ${response.status}: ${response.statusText}`);
+                        }
+                    } catch (error) {
+                        if (i === maxRetries - 1) throw error;
+                        const delay = Math.pow(2, i) * 1000 + Math.random() * 1000;
+                        await new Promise(resolve => setTimeout(resolve, delay));
+                    }
+                }
+            }
+
+            async function handleAnalyze() {
+                const sourceWord = SOURCE_WORD_INPUT.value.trim();
+                const sourceLang = SOURCE_LANG_SELECT.value;
+                const targetLang = TARGET_LANG_SELECT.value;
+                
+                if (!sourceWord) {
+                    displayError("Please enter a word or phrase in the Source Language.");
+                    return;
+                }
+                if (sourceLang === targetLang) {
+                    displayError("Source and Target languages must be different.");
+                    return;
+                }
+
+                // Reset UI states
+                ANALYZE_BUTTON.disabled = true;
+                LOADING_INDICATOR.classList.remove('hidden');
+                ERROR_MESSAGE.classList.add('hidden');
+                RESULT_AREA.classList.add('hidden');
+
+                // --- Dynamic Prompt Construction ---
+                const systemPrompt = `You are an expert multilingual linguist specialized in phonetic transcription. Your task is to perform three steps: 
+                1) Translate the given input from ${sourceLang} to ${targetLang}. 
+                2) Take that ${targetLang} translation and provide its closest phonetic spelling using the most appropriate script and phonetic conventions for a native speaker of the **${sourceLang}** language to read and pronounce.
+                3) If the input contains more than one word, also provide a word-by-word matching translation between the source and target languages in the 'phraseBreakdown' array.
+                4) The output MUST be a single JSON object.`;
+                
+                const userQuery = `Source language: ${sourceLang}. Target language: ${targetLang}. Input word/phrase: "${sourceWord}".`;
+
+                const payload = {
+                    contents: [{ parts: [{ text: userQuery }] }],
+                    systemInstruction: { parts: [{ text: systemPrompt }] },
+                    generationConfig: {
+                        responseMimeType: "application/json",
+                        responseSchema: {
+                            type: "OBJECT",
+                            properties: {
+                                targetTranslation: { 
+                                    type: "STRING", 
+                                    description: `The translation of the input word/phrase in the ${targetLang} language.` 
+                                },
+                                phoneticSpelling: { 
+                                    type: "STRING", 
+                                    description: `The final, combined phonetic spelling of the TARGET translation using the script and conventions appropriate for a ${sourceLang} speaker (e.g., using Quốc Ngữ if the source is Vietnamese). Hyphens should separate syllables.` 
+                                },
+                                scriptUsed: {
+                                    type: "STRING",
+                                    description: "The name of the phonetic system/script used (e.g., 'Quốc Ngữ', 'Latin alphabet')."
+                                },
+                                ipa: {
+                                    type: "STRING",
+                                    description: `The standard IPA pronunciation of the ${targetLang} translation.`,
+                                },
+                                syllables: {
+                                    type: "ARRAY",
+                                    items: {
+                                        type: "OBJECT",
+                                        properties: {
+                                            targetPhoneme: { type: "STRING", description: `The phonetic segment of the ${targetLang} word.` },
+                                            sourceSpelling: { type: "STRING", description: `The corresponding phonetic spelling in the ${sourceLang} reading system.` },
+                                            reason: { type: "STRING", description: "A brief, concise reason for the phonetic mapping." }
+                                        },
+                                        propertyOrdering: ["targetPhoneme", "sourceSpelling", "reason"]
+                                    }
+                                },
+                                phraseBreakdown: {
+                                    type: "ARRAY",
+                                    items: {
+                                        type: "OBJECT",
+                                        properties: {
+                                            sourceWord: { type: "STRING", description: "The word from the Source Language input." },
+                                            targetWord: { type: "STRING", description: "The matching word in the Target Language translation." }
+                                        },
+                                        propertyOrdering: ["sourceWord", "targetWord"]
+                                    },
+                                    description: "If the input is a phrase, provide a word-by-word translation breakdown."
+                                }
+                            },
+                            required: ["targetTranslation", "phoneticSpelling", "scriptUsed", "ipa", "syllables"]
+                        }
+                    }
+                };
+
+                try {
+                    const response = await fetchWithRetry(API_URL, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    
+                    const result = await response.json();
+                    
+                    const candidate = result.candidates?.[0];
+
+                    if (candidate && candidate.content?.parts?.[0]?.text) {
+                        const jsonText = candidate.content.parts[0].text.trim();
+                        const data = JSON.parse(jsonText);
+                        
+                        displayResult(data, sourceLang, targetLang);
+                    } else {
+                        const errorReason = result.error?.message || "Unknown error structure.";
+                        displayError(`API request failed: ${errorReason}.`);
+                        console.error("API Response Error:", result);
+                    }
+
+                } catch (error) {
+                    console.error("Phonetic Analysis Error:", error);
+                    // This specific message alerts the user to the security issue
+                    displayError(`API Connection Blocked (CORS/Security Policy). This application needs a backend proxy to run on public hosting platforms like GitHub Pages or Netlify. The API call is being blocked by your browser's security rules.`);
+                } finally {
+                    ANALYZE_BUTTON.disabled = false;
+                    LOADING_INDICATOR.classList.add('hidden');
+                }
+            }
+
+            function displayError(message) {
+                ERROR_MESSAGE.textContent = message;
+                ERROR_MESSAGE.classList.remove('hidden');
+                RESULT_AREA.classList.add('hidden');
+            }
+
+            function displayResult(data, sourceLang, targetLang) {
+                // Update Headers Dynamically
+                TARGET_TRANS_HEADER.textContent = `Translation in ${targetLang.toUpperCase()}:`;
+                PHONETIC_SPELLING_HEADER.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5 mr-2"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"></path></svg> Phonetic Spelling for ${sourceLang.toUpperCase()} Speakers`;
+
+                // Set content
+                TARGET_TRANS_P.textContent = data.targetTranslation;
+                PHONETIC_SPELLING_P.textContent = data.phoneticSpelling;
+                SCRIPT_USED_P.textContent = `Script Used: ${data.scriptUsed}`;
+                IPA_P.textContent = `Standard IPA: ${data.ipa}`;
+                
+                // ---------------------------------
+                // PHRASE BREAKDOWN LOGIC
+                // ---------------------------------
+                WORD_MATCH_LIST.innerHTML = '';
+                if (data.phraseBreakdown && data.phraseBreakdown.length > 0) {
+                    PHRASE_BREAKDOWN_AREA.classList.remove('hidden');
+                    data.phraseBreakdown.forEach(match => {
+                        const matchItem = document.createElement('p');
+                        matchItem.className = 'py-1 border-b border-gray-100';
+                        matchItem.innerHTML = `
+                            <span class="font-medium text-gray-800">${match.sourceWord}</span> 
+                            <span class="text-cyan-600 font-extrabold text-lg mr-1"> → </span>
+                            <span class="text-teal-600">${match.targetWord}</span>
+                        `;
+                        WORD_MATCH_LIST.appendChild(matchItem);
+                    });
+                } else {
+                    PHRASE_BREAKDOWN_AREA.classList.add('hidden');
+                }
+
+                // ---------------------------------
+                // SYLLABLE BREAKDOWN LOGIC
+                // ---------------------------------
+                SYLLABLE_BREAKDOWN_DIV.innerHTML = '';
+                data.syllables.forEach(s => {
+                    const syllableItem = document.createElement('div');
+                    syllableItem.className = 'border-b border-gray-100 pb-2 mb-2';
+                    syllableItem.innerHTML = `
+                        <p class="text-sm">
+                            <span class="font-bold text-gray-700">${targetLang.toUpperCase()} Phoneme: ${s.targetPhoneme}</span>
+                            <span class="text-cyan-600 font-extrabold text-lg"> → </span>
+                            <span class="font-bold text-teal-600 text-lg">${s.sourceSpelling}</span>
+                        </p>
+                        <p class="text-xs italic text-gray-500">${s.reason}</p>
+                    `;
+                    SYLLABLE_BREAKDOWN_DIV.appendChild(syllableItem);
+                });
+
+                RESULT_AREA.classList.remove('hidden');
+            }
+            
+            // Set default values on load for clarity (Vietnamese to English setup)
+            SOURCE_LANG_SELECT.value = 'vi';
+            TARGET_LANG_SELECT.value = 'en';
+        });
+
+    </script>
+
+</body>
+</html>
+
